@@ -1,0 +1,1 @@
+.bug-share{cursor:pointer;align-items:center;gap:10px;display:flex;position:relative}.bug-share input{clip:rect(0 0 0 0);border:0;width:1px;height:1px;margin:-1px;padding:0;position:absolute;overflow:hidden}.bug-share input:focus-visible+.ms-check{outline:2px solid var(--lav);outline-offset:2px}
