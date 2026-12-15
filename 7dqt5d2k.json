@@ -1,0 +1,104 @@
+{
+  "version": 1,
+  "indexedHlslCount": 169,
+  "shaders": {
+    "fixedFunctionColor": {
+      "family": "fixedFunctionColor",
+      "hlslSources": [
+        "common/fixedFunction/addColorTextureP.hlsl",
+        "common/fixedFunction/addColorTextureV.hlsl",
+        "common/fixedFunction/colorP.hlsl",
+        "common/fixedFunction/colorV.hlsl",
+        "common/fixedFunction/modColorTextureAlphaP.hlsl",
+        "common/fixedFunction/modColorTextureP.hlsl",
+        "common/fixedFunction/modColorTextureV.hlsl"
+      ],
+      "sourceHash": "1b1dbe090e2b5293",
+      "wgsl": "struct FlattenedCBuffer {\n  regs: array<vec4<f32>, 64>,\n};\n@group(0) @binding(0) var<uniform> cb0: FlattenedCBuffer;\n@group(1) @binding(0) var samp0: sampler;\n@group(1) @binding(1) var tex0: texture_2d<f32>;\n\nstruct VsIn { @location(0) pos: vec3<f32> };\nstruct VsOut { @builtin(position) clipPos: vec4<f32> };\n\n@vertex\nfn vs_main(v: VsIn) -> VsOut {\n  let mvp = mat4x4<f32>(cb0.regs[0], cb0.regs[1], cb0.regs[2], cb0.regs[3]);\n  var out: VsOut;\n  out.clipPos = mvp * vec4<f32>(v.pos, 1.0);\n  return out;\n}\n\n@fragment\nfn fs_main() -> @location(0) vec4<f32> {\n  let _keep = textureDimensions(tex0);\n  return cb0.regs[4];\n}"
+    },
+    "fixedFunctionTexture": {
+      "family": "fixedFunctionTexture",
+      "hlslSources": [
+        "common/fixedFunction/drawUtilInstanceP.hlsl",
+        "common/fixedFunction/drawUtilInstanceV.hlsl",
+        "common/fixedFunction/targetRestoreP.hlsl",
+        "common/fixedFunction/targetRestoreV.hlsl",
+        "common/fixedFunction/textureP.hlsl",
+        "common/fixedFunction/textureV.hlsl"
+      ],
+      "sourceHash": "304af8d558b54f26",
+      "wgsl": "struct FlattenedCBuffer {\n  regs: array<vec4<f32>, 64>,\n};\n@group(0) @binding(0) var<uniform> cb0: FlattenedCBuffer;\n@group(1) @binding(0) var samp0: sampler;\n@group(1) @binding(1) var tex0: texture_2d<f32>;\n\nstruct VsIn { @location(0) pos: vec3<f32> };\nstruct VsOut {\n  @builtin(position) clipPos: vec4<f32>,\n  @location(0) uv: vec2<f32>,\n};\n\n@vertex\nfn vs_main(v: VsIn) -> VsOut {\n  let mvp = mat4x4<f32>(cb0.regs[0], cb0.regs[1], cb0.regs[2], cb0.regs[3]);\n  var out: VsOut;\n  out.clipPos = mvp * vec4<f32>(v.pos, 1.0);\n  out.uv = v.pos.xy * 0.5 + vec2<f32>(0.5, 0.5);\n  return out;\n}\n\n@fragment\nfn fs_main(in: VsOut) -> @location(0) vec4<f32> {\n  let c = textureSample(tex0, samp0, in.uv);\n  let tint = select(vec4<f32>(1.0, 1.0, 1.0, 1.0), cb0.regs[4], length(cb0.regs[4].rgb) > 0.001);\n  return c * tint;\n}"
+    },
+    "scatterSky": {
+      "family": "scatterSky",
+      "hlslSources": [
+        "common/scatterSky.h.hlsl",
+        "common/scatterSkyP.hlsl",
+        "common/scatterSkyV.hlsl"
+      ],
+      "sourceHash": "90e86eb9310be2b5",
+      "wgsl": "struct FlattenedCBuffer {\n  regs: array<vec4<f32>, 64>,\n};\n@group(0) @binding(0) var<uniform> cb0: FlattenedCBuffer;\n@group(1) @binding(0) var samp0: sampler;\n@group(1) @binding(1) var tex0: texture_2d<f32>;\n\nstruct VsIn { @location(0) pos: vec3<f32> };\nstruct VsOut {\n  @builtin(position) clipPos: vec4<f32>,\n  @location(0) rayDir: vec3<f32>,\n};\n\n@vertex\nfn vs_main(v: VsIn) -> VsOut {\n  let mvp = mat4x4<f32>(cb0.regs[0], cb0.regs[1], cb0.regs[2], cb0.regs[3]);\n  var out: VsOut;\n  out.clipPos = mvp * vec4<f32>(v.pos, 1.0);\n  out.rayDir = normalize(v.pos);\n  return out;\n}\n\n@fragment\nfn fs_main(in: VsOut) -> @location(0) vec4<f32> {\n  let dir = normalize(in.rayDir);\n  let h = clamp(dir.z * 0.5 + 0.5, 0.0, 1.0);\n  let horizon = vec3<f32>(0.68, 0.80, 0.94);\n  let zenith = vec3<f32>(0.16, 0.36, 0.72);\n  let sky = mix(horizon, zenith, pow(h, 0.65));\n  let _s = textureSample(tex0, samp0, vec2<f32>(0.5, 0.5));\n  return vec4<f32>(sky + _s.rgb * 0.0, 1.0);\n}"
+    },
+    "pbrSurface": {
+      "family": "pbrSurface",
+      "hlslSources": [
+        "common/lighting.hlsl",
+        "common/lighting/advanced/convexGeometryV.hlsl",
+        "common/lighting/advanced/dbgDepthVisualizeP.hlsl",
+        "common/lighting/advanced/dbgLightColorVisualizeP.hlsl",
+        "common/lighting/advanced/dbgLightSpecularVisualizeP.hlsl",
+        "common/lighting/advanced/dbgNormalVisualizeP.hlsl",
+        "common/lighting/advanced/dbgShadowVisualizeP.hlsl",
+        "common/lighting/advanced/farFrustumQuad.hlsl",
+        "common/lighting/advanced/farFrustumQuadV.hlsl",
+        "common/lighting/advanced/lightingUtils.hlsl",
+        "common/lighting/advanced/pointLightP.hlsl",
+        "common/lighting/advanced/softShadow.hlsl",
+        "common/lighting/advanced/spotLightP.hlsl",
+        "common/lighting/advanced/vectorLightP.hlsl",
+        "common/lighting/basic/shadowFilterP.hlsl",
+        "common/lighting/basic/shadowFilterV.hlsl",
+        "common/lighting/shadowMap/boxFilterP.hlsl",
+        "common/lighting/shadowMap/boxFilterV.hlsl",
+        "common/lighting/shadowMap/shadowMapPSSM.h.hlsl",
+        "common/terrain/blend.h.hlsl",
+        "common/terrain/blendP.hlsl",
+        "common/terrain/blendV.hlsl",
+        "common/terrain/terrain.hlsl"
+      ],
+      "sourceHash": "80c99e4a7bc16ec3",
+      "wgsl": "struct FlattenedCBuffer {\n  regs: array<vec4<f32>, 64>,\n};\n@group(0) @binding(0) var<uniform> cb0: FlattenedCBuffer;\n@group(1) @binding(0) var samp0: sampler;\n@group(1) @binding(1) var tex0: texture_2d<f32>;\n\nstruct VsIn { @location(0) pos: vec3<f32> };\nstruct VsOut {\n  @builtin(position) clipPos: vec4<f32>,\n  @location(0) worldPos: vec3<f32>,\n  @location(1) uv: vec2<f32>,\n};\n\n@vertex\nfn vs_main(v: VsIn) -> VsOut {\n  let mvp = mat4x4<f32>(cb0.regs[0], cb0.regs[1], cb0.regs[2], cb0.regs[3]);\n  var out: VsOut;\n  out.clipPos = mvp * vec4<f32>(v.pos, 1.0);\n  out.worldPos = v.pos;\n  out.uv = v.pos.xy * 0.25;\n  return out;\n}\n\n@fragment\nfn fs_main(in: VsOut) -> @location(0) vec4<f32> {\n  let albedo = textureSample(tex0, samp0, in.uv);\n  let n = normalize(cross(dpdx(in.worldPos), dpdy(in.worldPos)));\n  let sunDir = normalize(vec3<f32>(0.42, 0.62, 0.66));\n  let ndl = max(dot(n, sunDir), 0.14);\n  let lit = albedo.rgb * (vec3<f32>(0.18, 0.22, 0.28) + vec3<f32>(0.98, 0.94, 0.86) * ndl);\n  return vec4<f32>(lit, albedo.a);\n}"
+    },
+    "postFxHdr": {
+      "family": "postFxHdr",
+      "hlslSources": [
+        "common/postFx/annotationViz.hlsl",
+        "common/postFx/caustics/causticsP.hlsl",
+        "common/postFx/chromaticLens.hlsl",
+        "common/postFx/dof/DOF_CalcCoC_P.hlsl",
+        "common/postFx/dof/DOF_CalcCoC_V.hlsl",
+        "common/postFx/dof/DOF_DownSample_P.hlsl",
+        "common/postFx/dof/DOF_DownSample_V.hlsl",
+        "common/postFx/dof/DOF_Final_P.hlsl",
+        "common/postFx/dof/DOF_Final_V.hlsl",
+        "common/postFx/dof/DOF_Gausian_P.hlsl",
+        "common/postFx/dof/DOF_Gausian_V.hlsl",
+        "common/postFx/dof/DOF_Passthrough_V.hlsl",
+        "common/postFx/dof/DOF_SmallBlur_P.hlsl",
+        "common/postFx/dof/DOF_SmallBlur_V.hlsl",
+        "common/postFx/edgeaa/dbgEdgeDisplayP.hlsl",
+        "common/postFx/edgeaa/edgeAAP.hlsl",
+        "common/postFx/edgeaa/edgeAAV.hlsl",
+        "common/postFx/edgeaa/edgeDetectP.hlsl",
+        "common/postFx/flashP.hlsl",
+        "common/postFx/fogP.hlsl",
+        "common/postFx/fxaa/fxaaP.hlsl",
+        "common/postFx/fxaa/fxaaV.hlsl",
+        "common/postFx/gammaP.hlsl",
+        "common/postFx/glowBlurP.hlsl"
+      ],
+      "sourceHash": "252cfce68d631b38",
+      "wgsl": "struct FlattenedCBuffer {\n  regs: array<vec4<f32>, 64>,\n};\n@group(0) @binding(0) var<uniform> cb0: FlattenedCBuffer;\n@group(1) @binding(0) var samp0: sampler;\n@group(1) @binding(1) var tex0: texture_2d<f32>;\n\nstruct VsIn { @location(0) pos: vec3<f32> };\nstruct VsOut {\n  @builtin(position) clipPos: vec4<f32>,\n  @location(0) uv: vec2<f32>,\n};\n\n@vertex\nfn vs_main(v: VsIn) -> VsOut {\n  var out: VsOut;\n  out.clipPos = vec4<f32>(v.pos.xy, 0.0, 1.0);\n  out.uv = vec2<f32>(v.pos.x * 0.5 + 0.5, 0.5 - v.pos.y * 0.5);\n  return out;\n}\n\n@fragment\nfn fs_main(in: VsOut) -> @location(0) vec4<f32> {\n  let hdr = textureSample(tex0, samp0, in.uv).rgb;\n  let exposure = select(1.0, cb0.regs[0].x, cb0.regs[0].x > 0.001);\n  let x = hdr * exposure;\n  let mapped = (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14);\n  return vec4<f32>(clamp(mapped, vec3<f32>(0.0), vec3<f32>(1.0)), 1.0);\n}"
+    }
+  }
+}
